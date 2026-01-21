@@ -1,5 +1,6 @@
-import { Component, DestroyRef, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, signal } from '@angular/core';
+
+import { take } from 'rxjs';
 
 import { Place } from '../place.model';
 import { PlacesComponent } from '../places.component';
@@ -18,40 +19,37 @@ export class AvailablePlacesComponent implements OnInit {
   isFetching = signal(false);
   error = signal('');
 
-  constructor(
-    private destroyRef: DestroyRef,
-    private placesService: PlacesService,
-  ) {}
+  constructor(private placesService: PlacesService) {}
 
   ngOnInit(): void {
     this.isFetching.set(true);
 
-    const subscription = this.placesService.loadAvailablePlaces().subscribe({
-      next: (places) => {
-        this.places.set(places);
-      },
-      error: (error) => {
-        this.error.set(error.message);
-      },
-      complete: () => {
-        this.isFetching.set(false);
-      },
-    });
-
-    this.destroyRef.onDestroy(() => {
-      subscription.unsubscribe();
-    });
+    this.loadPlaces();
   }
 
   onSelectPlace(selectedPlace: Place) {
-    const subscription = this.placesService
+    this.placesService
       .addPlaceToUserPlaces(selectedPlace)
+      .pipe(take(1))
       .subscribe({
         next: (resData) => console.log(resData),
       });
+  }
 
-    this.destroyRef.onDestroy(() => {
-      subscription.unsubscribe();
-    });
+  private loadPlaces() {
+    this.placesService
+      .loadAvailablePlaces()
+      .pipe(take(1))
+      .subscribe({
+        next: (places) => {
+          this.places.set(places);
+        },
+        error: (error) => {
+          this.error.set(error.message);
+        },
+        complete: () => {
+          this.isFetching.set(false);
+        },
+      });
   }
 }
