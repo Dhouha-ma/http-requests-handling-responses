@@ -7,8 +7,9 @@ import {
   withInterceptors,
 } from '@angular/common/http';
 
-import { AppComponent } from './app/app.component';
 import { tap } from 'rxjs';
+
+import { AppComponent } from './app/app.component';
 
 function loggingInterceptor(
   request: HttpRequest<unknown>,
