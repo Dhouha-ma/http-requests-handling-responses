@@ -14,7 +14,7 @@ import { PlacesService } from '../places.service';
   imports: [PlacesContainerComponent, PlacesComponent],
 })
 export class UserPlacesComponent implements OnInit {
-  places = signal<Place[] | undefined>(undefined);
+  places = this.placesService.loadedUserPlaces;
   isFetching = signal(false);
   error = signal('');
 
@@ -27,9 +27,6 @@ export class UserPlacesComponent implements OnInit {
     this.isFetching.set(true);
 
     const subscription = this.placesService.loadUserPlaces().subscribe({
-      next: (places) => {
-        this.places.set(places);
-      },
       error: (error) => {
         this.error.set(error.message);
       },

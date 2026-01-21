@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
-import { catchError, map, throwError } from 'rxjs';
+import { catchError, map, tap, throwError } from 'rxjs';
 
 import { Place } from './place.model';
 
@@ -25,15 +25,17 @@ export class PlacesService {
   loadUserPlaces() {
     const errorMessage = 'Something went wrong fetching favorite places';
 
-    return this.httpClient.get<{ places: Place[] }>(this.userPlacesUrl).pipe(
-      map((response) => response.places),
-      catchError((error) => throwError(() => new Error(errorMessage))),
+    return this.fetchPlaces(this.userPlacesUrl, errorMessage).pipe(
+      tap({
+        next: (userPlaces) => this.userPlaces.set(userPlaces),
+      }),
     );
   }
 
-  addPlaceToUserPlaces(placeId: string) {
+  addPlaceToUserPlaces(place: Place) {
+    this.userPlaces.update((prevPlaces) => [...prevPlaces, place]);
     return this.httpClient.put(this.userPlacesUrl, {
-      placeId: placeId,
+      placeId: place.id,
     });
   }
 
