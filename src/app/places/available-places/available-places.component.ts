@@ -4,8 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Place } from '../place.model';
 import { PlacesComponent } from '../places.component';
 import { PlacesContainerComponent } from '../places-container/places-container.component';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, map, throwError } from 'rxjs';
+import { PlacesService } from '../places.service';
 
 @Component({
   selector: 'app-available-places',
@@ -20,31 +19,39 @@ export class AvailablePlacesComponent implements OnInit {
   error = signal('');
 
   constructor(
-    private httpClient: HttpClient,
     private destroyRef: DestroyRef,
+    private placesService: PlacesService,
   ) {}
 
   ngOnInit(): void {
     this.isFetching.set(true);
-    this.httpClient
-      .get<{ places: Place[] }>('http://localhost:3000/places')
-      .pipe(
-        map((response) => response.places),
-        // catchError((error) =>
-        //   throwError(() => new Error('Something went wrong fetching places')),
-        // ),
-        takeUntilDestroyed(this.destroyRef),
-      )
+
+    const subscription = this.placesService.loadAvailablePlaces().subscribe({
+      next: (places) => {
+        this.places.set(places);
+      },
+      error: (error) => {
+        this.error.set(error.message);
+      },
+      complete: () => {
+        this.isFetching.set(false);
+      },
+    });
+
+    this.destroyRef.onDestroy(() => {
+      subscription.unsubscribe();
+    });
+  }
+
+  onSelectPlace(selectedPlace: Place) {
+    const subscription = this.placesService
+      .addPlaceToUserPlaces(selectedPlace.id)
       .subscribe({
-        next: (places) => {
-          this.places.set(places);
-        },
-        error: (error) => {
-          this.error.set(error.message);
-        },
-        complete: () => {
-          this.isFetching.set(false);
-        },
+        next: (resData) => console.log(resData),
       });
+
+    this.destroyRef.onDestroy(() => {
+      subscription.unsubscribe();
+    });
   }
 }
