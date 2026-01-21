@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { catchError, map, tap, throwError } from 'rxjs';
 
 import { Place } from './place.model';
+import { ErrorService } from '../shared/error.service';
 
 @Injectable({
   providedIn: 'root',
@@ -14,7 +15,10 @@ export class PlacesService {
   placesUrl = 'http://localhost:3000/places';
   userPlacesUrl = 'http://localhost:3000/user-places';
 
-  constructor(private httpClient: HttpClient) {}
+  constructor(
+    private httpClient: HttpClient,
+    private errorService: ErrorService,
+  ) {}
 
   loadAvailablePlaces() {
     const errorMessage = 'Something went wrong fetching places';
@@ -46,6 +50,7 @@ export class PlacesService {
       .pipe(
         catchError((error) => {
           this.userPlaces.set(prevPlaces);
+          this.errorService.showError('failed to store selected place');
           return throwError(() => new Error('failed to store selected place'));
         }),
       );
